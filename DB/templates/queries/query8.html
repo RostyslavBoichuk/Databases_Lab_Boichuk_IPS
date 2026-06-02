@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="back-button">
+    <a href="{{ url_for('queries_menu') }}" class="btn btn-secondary">← Назад до запитів</a>
+</div>
+
+<h1 class="page-title">{{ title }}</h1>
+
+<div style="background: #ecf0f1; padding: 1rem; border-radius: 4px; margin-bottom: 2rem;">
+    <p><strong>Опис:</strong> Знайти колег дослідника - інших дослідників в тій же лабораторії з такою ж спеціалізацією (Self-join запит)</p>
+    <p><strong>SQL запит:</strong></p>
+    <pre style="background: white; padding: 1rem; border-radius: 4px; overflow-x: auto;">SELECT r2.* FROM researchers r1
+JOIN researchers r2 ON 
+    r1.laboratory_id = r2.laboratory_id
+    AND r1.specialization = r2.specialization
+WHERE r1.id = :researcher_id AND r2.id != r1.id</pre>
+</div>
+
+<form method="POST" style="background: #f8f9fa; padding: 1rem; border-radius: 4px; margin-bottom: 2rem;">
+    <div class="form-group">
+        <label>Виберіть дослідника:</label>
+        <select name="researcher_id" required>
+            <option value="">-- Виберіть дослідника --</option>
+            {% for r in researchers %}
+            <option value="{{ r.id }}">{{ r.full_name }} ({{ r.specialization }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="button-group">
+        <button type="submit" class="btn">Пошук колег</button>
+        <a href="{{ url_for('queries_menu') }}" class="btn btn-secondary">Назад</a>
+    </div>
+</form>
+
+<h2 style="margin-top: 2rem;">Результати (знайдено: {{ results|length }})</h2>
+
+{% if results %}
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Повне імя</th>
+            <th>Спеціалізація</th>
+            <th>Дата прийняття</th>
+            <th>Роль</th>
+            <th>Лабораторія</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for researcher in results %}
+        <tr>
+            <td>{{ researcher.id }}</td>
+            <td>{{ researcher.full_name }}</td>
+            <td>{{ researcher.specialization }}</td>
+            <td>{{ researcher.date_start.strftime('%d.%m.%Y') if researcher.date_start else 'N/A' }}</td>
+            <td>{{ researcher.role.title if researcher.role else 'N/A' }}</td>
+            <td>{{ researcher.laboratory.name if researcher.laboratory else 'N/A' }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% elif request.method == 'POST' %}
+<div class="alert alert-error">
+    <p>Результатів не знайдено - немає колег з такою ж спеціалізацією в тій же лабораторії</p>
+</div>
+{% endif %}
+{% endblock %}
